@@ -21,7 +21,11 @@ $guard$;
 -- history. body_source is deliberately returned as plain text; the browser reader
 -- must use textContent and never treat it as HTML.
 create function public.az_cms_read_published_article(p_slug text)
-returns table (slug text, revision integer, title text, body_text text)
+returns table (
+  slug text, revision integer, title text,
+  date text, author text, category text, badge text, summary text,
+  body_text text
+)
 language sql
 stable
 security definer
@@ -29,6 +33,12 @@ set search_path = '' as $reader$
   select a.slug,
          r.revision,
          r.fields->>'title' as title,
+         r.fields->>'date' as date,
+         r.fields->>'author' as author,
+         r.fields->>'category' as category,
+         r.fields->>'badge' as badge,
+         -- SB12: the release gate has no summary key yet, so the public summary stays NULL.
+         null::text as summary,
          r.body_source as body_text
     from private.cms_article_items as a
     join lateral (

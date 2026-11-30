@@ -24,10 +24,14 @@ $guard$;
 -- Slugs are unique. NULL starts the first page; non-NULL cursors are exclusive under C collation.
 -- This pilot accepts 1..50 rows. Invalid bounds/cursors yield zero rows, never an unbounded page.
 create function public.az_cms_list_published_articles(p_after_slug text, p_limit integer)
-returns table (slug text, revision integer, title text)
+returns table (
+  slug text, revision integer, title text,
+  date text, author text, category text, badge text, summary text
+)
 language sql stable security definer
 set search_path = '' as $catalog$
-  select live.slug, live.revision, live.title
+  select live.slug, live.revision, live.title,
+         live.date, live.author, live.category, live.badge, live.summary
     from private.cms_article_items as a
     cross join lateral public.az_cms_read_published_article(a.slug) as live
    where a.published_revision is not null
