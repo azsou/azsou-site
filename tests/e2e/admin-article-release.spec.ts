@@ -292,10 +292,16 @@ test('SB10：同一文章地址随发布、下架和恢复显示正确版本', a
   });
   const main = page.getByRole('main');
   const status = main.locator('[data-article-public-status]');
+  const { date, author, category, badge } = releaseFields('SB10');
   const edition = (revision: number) => ({
     slug,
     revision,
     title: `SB10 合成标题 ${revision}`,
+    date,
+    author,
+    category,
+    badge,
+    summary: null,
     body_text: `SB10 合成正文 ${revision}：字面量 <em>标记</em>。`,
   });
   const v1 = edition(1);
