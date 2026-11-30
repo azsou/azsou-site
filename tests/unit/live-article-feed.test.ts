@@ -24,7 +24,8 @@ const row = (slug: string, over: Partial<PublishedArticleSummary> = {}): Publish
   ...over,
 });
 
-const slugs = (n: number) => Array.from({ length: n }, (_, i) => `a-${String(i + 1).padStart(3, '0')}`);
+// 位宽固定为 4：1050 篇时字典序和编号序一致，假后端按 slug 字典序翻页才对得上游标。
+const slugs = (n: number) => Array.from({ length: n }, (_, i) => `a-${String(i + 1).padStart(4, '0')}`);
 
 function catalog(all: PublishedArticleSummary[], status = 200) {
   const calls: { after: string | null; limit: number }[] = [];
@@ -46,8 +47,8 @@ describe('翻完整个公开目录', () => {
     expect(all.map((a) => a.slug)).toEqual(slugs(120));
     expect(calls).toEqual([
       { after: null, limit: 50 },
-      { after: 'a-050', limit: 50 },
-      { after: 'a-100', limit: 50 },
+      { after: 'a-0050', limit: 50 },
+      { after: 'a-0100', limit: 50 },
     ]);
   });
 
@@ -99,10 +100,10 @@ describe('订阅条目排序与过滤', () => {
   });
 
   it('最新的文章 slug 排在最后时也不会被「只取前 50 条」漏掉', () => {
-    const all = slugs(120).map((s) => row(s, { date: s === 'a-120' ? '2026-12-01' : '2026-01-01' }));
+    const all = slugs(120).map((s) => row(s, { date: s === 'a-0120' ? '2026-12-01' : '2026-01-01' }));
     const items = liveFeedItems(all);
     expect(items.length).toBe(LIVE_FEED_LIMIT);
-    expect(items[0]!.slug).toBe('a-120');
+    expect(items[0]!.slug).toBe('a-0120');
   });
 
   it('Git 里已有的 slug 以 Git 为准，不重复收录', () => {
