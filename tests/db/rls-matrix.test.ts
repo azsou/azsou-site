@@ -515,6 +515,184 @@ const W: WriteCase[] = [
     expect: NOBODY,
     sql: (r) => [`delete from rate_limit_events where user_id = $1`, [uid(r) ?? U.alice]],
   },
+  // ------------------------------------------------------------- admin_notes（0017）
+  {
+    table: 'admin_notes',
+    name: '新增备注（author 使用默认 auth.uid）',
+    expect: NOBODY,
+    sql: () => [
+      `insert into admin_notes (target_type, target_id, body) values ('profile', $1, 'matrix note')`,
+      [U.alice],
+    ],
+  },
+  {
+    table: 'admin_notes',
+    name: '插入备注时显式写 author（无列权限）',
+    expect: NOBODY,
+    sql: () => [
+      `insert into admin_notes (target_type, target_id, body, author) values ('profile', $1, 'matrix note', $2)`,
+      [U.alice, U.alice],
+    ],
+  },
+  {
+    table: 'admin_notes',
+    name: '删除 mia 的备注（版主本人可删，管理员可删）',
+    expect: MODS,
+    sql: () => [
+      `delete from admin_notes where target_type = 'profile' and target_id = $1 and author = $2`,
+      [U.alice, U.mia],
+    ],
+  },
+  {
+    table: 'admin_notes',
+    name: '删除 alice 的备注（他人的，仅管理员）',
+    expect: ADMIN,
+    sql: () => [
+      `delete from admin_notes where target_type = 'profile' and target_id = $1 and author = $2`,
+      [U.alice, U.alice],
+    ],
+  },
+  // --------------------------------------------------------- admin_user_tags（0017）
+  {
+    table: 'admin_user_tags',
+    name: '新增用户标签（created_by 使用默认 auth.uid）',
+    expect: MODS,
+    sql: () => [`insert into admin_user_tags (user_id, tag) values ($1, 'matrix-write')`, [U.alice]],
+  },
+  {
+    table: 'admin_user_tags',
+    name: '插入用户标签时显式写 created_by（无列权限）',
+    expect: NOBODY,
+    sql: () => [
+      `insert into admin_user_tags (user_id, tag, created_by) values ($1, 'matrix-write', $2)`,
+      [U.alice, U.alice],
+    ],
+  },
+  {
+    table: 'admin_user_tags',
+    name: '删除用户标签',
+    expect: MODS,
+    sql: () => [`delete from admin_user_tags where user_id = $1 and tag = $2`, [U.alice, 'rls-matrix']],
+  },
+  // ---------------------------------------------------------- content_workflow（0017/0018）
+  {
+    table: 'content_workflow',
+    name: '直接插入工作流记录',
+    expect: NOBODY,
+    sql: () => [
+      `insert into content_workflow (target_type, target_id, status, updated_by) values ('thread', $1, 'review', $2)`,
+      [T.bob, U.mia],
+    ],
+  },
+  {
+    table: 'content_workflow',
+    name: '直接修改工作流状态',
+    expect: NOBODY,
+    sql: () => [
+      `update content_workflow set status = 'offline' where target_type = 'thread' and target_id = $1`,
+      [T.alice],
+    ],
+  },
+  {
+    table: 'content_workflow',
+    name: '直接删除工作流记录',
+    expect: NOBODY,
+    sql: () => [`delete from content_workflow where target_type = 'thread' and target_id = $1`, [T.alice]],
+  },
+  // ---------------------------------------------------------- content_versions（0017）
+  {
+    table: 'content_versions',
+    name: '直接插入内容版本',
+    expect: NOBODY,
+    sql: () => [
+      `insert into content_versions (target_type, target_id, title, body, editor) values ('thread', $1, 'matrix title', 'matrix body', $2)`,
+      [T.bob, U.mia],
+    ],
+  },
+  {
+    table: 'content_versions',
+    name: '直接修改内容版本',
+    expect: NOBODY,
+    sql: () => [
+      `update content_versions set body = 'edited' where target_type = 'thread' and target_id = $1`,
+      [T.alice],
+    ],
+  },
+  {
+    table: 'content_versions',
+    name: '直接删除内容版本',
+    expect: NOBODY,
+    sql: () => [`delete from content_versions where target_type = 'thread' and target_id = $1`, [T.alice]],
+  },
+  // ---------------------------------------------------------- workflow_tick_runs（0018）
+  {
+    table: 'workflow_tick_runs',
+    name: '直接插入调度运行记录',
+    expect: NOBODY,
+    sql: () => [`insert into workflow_tick_runs (source) values ('matrix-write')`, []],
+  },
+  {
+    table: 'workflow_tick_runs',
+    name: '直接修改调度运行记录',
+    expect: NOBODY,
+    sql: () => [`update workflow_tick_runs set finished_at = now() where source = $1`, ['rls-matrix']],
+  },
+  {
+    table: 'workflow_tick_runs',
+    name: '直接删除调度运行记录',
+    expect: NOBODY,
+    sql: () => [`delete from workflow_tick_runs where source = $1`, ['rls-matrix']],
+  },
+  // ------------------------------------------------- workflow_scheduler_heartbeat（0018）
+  {
+    table: 'workflow_scheduler_heartbeat',
+    name: '直接插入调度心跳',
+    expect: NOBODY,
+    sql: () => [
+      `insert into workflow_scheduler_heartbeat (source, interval_seconds) values ('matrix-write', 60)`,
+      [],
+    ],
+  },
+  {
+    table: 'workflow_scheduler_heartbeat',
+    name: '直接修改调度心跳',
+    expect: NOBODY,
+    sql: () => [
+      `update workflow_scheduler_heartbeat set beats = beats + 1 where source = $1`,
+      ['rls-matrix'],
+    ],
+  },
+  {
+    table: 'workflow_scheduler_heartbeat',
+    name: '直接删除调度心跳',
+    expect: NOBODY,
+    sql: () => [`delete from workflow_scheduler_heartbeat where source = $1`, ['rls-matrix']],
+  },
+  // ---------------------------------------------------------- admin_idempotency（0018）
+  {
+    table: 'admin_idempotency',
+    name: '直接插入幂等记录',
+    expect: NOBODY,
+    sql: () => [
+      `insert into admin_idempotency (actor, key, fn, result) values ($1, $2, $3, $4::jsonb)`,
+      [U.mia, 'rls-matrix-write', 'direct_write', '{}'],
+    ],
+  },
+  {
+    table: 'admin_idempotency',
+    name: '直接修改幂等记录',
+    expect: NOBODY,
+    sql: () => [
+      `update admin_idempotency set result = $3::jsonb where actor = $1 and key = $2`,
+      [U.mia, 'rls-matrix-seed', '{}'],
+    ],
+  },
+  {
+    table: 'admin_idempotency',
+    name: '直接删除幂等记录',
+    expect: NOBODY,
+    sql: () => [`delete from admin_idempotency where actor = $1 and key = $2`, [U.mia, 'rls-matrix-seed']],
+  },
 ];
 
 // 读：每个角色能看到几行。expected 用超级用户按条件计数，'denied' = 没有 SELECT 权限
@@ -544,6 +722,32 @@ const READS: ReadSpec[] = [
     expected: (r) =>
       r === 'anon' ? 'denied' : r === 'mod' || r === 'admin' ? 'true' : `user_id = '${uid(r)}'`,
   },
+  // ------------------------------------------------------------ 0017 / 0018 新增表
+  {
+    table: 'admin_notes',
+    expected: (r) => (r === 'anon' ? 'denied' : r === 'mod' || r === 'admin' ? 'true' : 'false'),
+  },
+  {
+    table: 'admin_user_tags',
+    expected: (r) => (r === 'anon' ? 'denied' : r === 'mod' || r === 'admin' ? 'true' : 'false'),
+  },
+  {
+    table: 'content_workflow',
+    expected: (r) => (r === 'anon' ? 'denied' : r === 'mod' || r === 'admin' ? 'true' : 'false'),
+  },
+  {
+    table: 'content_versions',
+    expected: (r) => (r === 'anon' ? 'denied' : r === 'mod' || r === 'admin' ? 'true' : 'false'),
+  },
+  {
+    table: 'workflow_tick_runs',
+    expected: (r) => (r === 'anon' ? 'denied' : r === 'mod' || r === 'admin' ? 'true' : 'false'),
+  },
+  {
+    table: 'workflow_scheduler_heartbeat',
+    expected: (r) => (r === 'anon' ? 'denied' : r === 'mod' || r === 'admin' ? 'true' : 'false'),
+  },
+  { table: 'admin_idempotency', expected: () => 'denied' },
 ];
 
 const ALL_TABLES = READS.map((r) => r.table);
@@ -553,6 +757,41 @@ const report: string[] = [];
 
 beforeAll(async () => {
   db = await freshDb('matrix');
+
+  // 测试专用种子（超级用户、不回滚）：让 mod/admin 的「读到行」不是空集假绿。
+  // U.alice / U.mia / U.ada / T.alice 均来自 tests/db/fixtures.ts。
+  await db.pool.query(
+    `insert into public.admin_notes (target_type, target_id, body, author) values ($1, $2, $3, $4)`,
+    ['profile', U.alice, 'rls matrix note by mia', U.mia],
+  );
+  await db.pool.query(
+    `insert into public.admin_notes (target_type, target_id, body, author) values ($1, $2, $3, $4)`,
+    ['profile', U.alice, 'rls matrix note by alice', U.alice],
+  );
+  await db.pool.query(`insert into public.admin_user_tags (user_id, tag, created_by) values ($1, $2, $3)`, [
+    U.alice,
+    'rls-matrix',
+    U.mia,
+  ]);
+  await db.pool.query(
+    `insert into public.content_workflow (target_type, target_id, status, updated_by)
+     values ($1, $2, $3, $4) on conflict (target_type, target_id) do nothing`,
+    ['thread', T.alice, 'review', U.mia],
+  );
+  await db.pool.query(
+    `insert into public.content_versions (target_type, target_id, title, body, editor)
+     values ($1, $2, $3, $4, $5)`,
+    ['thread', T.alice, 'matrix version', 'matrix version body', U.mia],
+  );
+  await db.pool.query(`insert into public.workflow_tick_runs (source) values ($1)`, ['rls-matrix']);
+  await db.pool.query(
+    `insert into public.workflow_scheduler_heartbeat (source, interval_seconds) values ($1, $2)`,
+    ['rls-matrix', 60],
+  );
+  await db.pool.query(
+    `insert into public.admin_idempotency (actor, key, fn, result) values ($1, $2, $3, $4::jsonb)`,
+    [U.mia, 'rls-matrix-seed', 'rls_matrix_seed', '{}'],
+  );
 }, 60_000);
 afterAll(async () => {
   mkdirSync(join(ROOT, 'test-results'), { recursive: true });
