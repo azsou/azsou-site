@@ -7,7 +7,7 @@
  */
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
 import { createHmac } from 'node:crypto';
-import { existsSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import pg from 'pg';
 import { ADMIN_URL, ROOT, dbUrl } from './helpers';
@@ -27,9 +27,14 @@ export function gotrueBinary(): string {
       ? { name: `auth-${GOTRUE_VERSION}-arm64.tar.gz`, flag: 'z' }
       : { name: `auth-${GOTRUE_VERSION}-amd64.tar.xz`, flag: 'J' };
   const url = `https://github.com/supabase/auth/releases/download/${GOTRUE_VERSION}/${asset.name}`;
-  execFileSync('bash', ['-c', `curl -fsSL --retry 3 -m 180 "${url}" | tar -x${asset.flag} -C "${dir}"`], {
-    stdio: 'inherit',
-  });
+  const archive = join(dir, asset.name);
+  execFileSync(
+    'curl',
+    ['-fsSL', '--retry', '5', '--retry-all-errors', '--retry-delay', '10', '-m', '180', '-o', archive, url],
+    { stdio: 'inherit' },
+  );
+  execFileSync('tar', [`-x${asset.flag}f`, archive, '-C', dir], { stdio: 'inherit' });
+  rmSync(archive, { force: true });
   if (!existsSync(bin)) throw new Error(`GoTrue 下载后找不到 ${bin}`);
   return bin;
 }
