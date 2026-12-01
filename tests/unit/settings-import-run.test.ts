@@ -38,12 +38,16 @@ describe('设置导入逐项汇报', () => {
 
   it('有任何已保存项就必须清缓存（含部分失败），一项都没保存则不清', () => {
     expect(shouldClearSettingsCache({ saved: [], failed: { slug: 'a', error: 1 }, skipped: [] })).toBe(false);
-    expect(shouldClearSettingsCache({ saved: ['a'], failed: { slug: 'b', error: 1 }, skipped: [] })).toBe(true);
+    expect(shouldClearSettingsCache({ saved: ['a'], failed: { slug: 'b', error: 1 }, skipped: [] })).toBe(
+      true,
+    );
     expect(shouldClearSettingsCache({ saved: ['a', 'b'], failed: null, skipped: [] })).toBe(true);
   });
 
   it('汇报文案：成功给项数；失败同时给出已保存、失败、未处理并声明不回滚', () => {
-    expect(describeImport({ saved: ['a', 'b', 'c'], failed: null, skipped: [] }, label, '')).toBe('已导入 3 项设置。');
+    expect(describeImport({ saved: ['a', 'b', 'c'], failed: null, skipped: [] }, label, '')).toBe(
+      '已导入 3 项设置。',
+    );
     const t = describeImport(
       { saved: ['announcement'], failed: { slug: 'forum', error: 1 }, skipped: ['registration'] },
       label,
