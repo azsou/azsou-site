@@ -96,11 +96,22 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
+      - name: PostgREST 二进制缓存
+        id: pgrst
+        uses: actions/cache@v4
+        with:
+          path: .bin
+          key: postgrest-v14.18-linux-static-x86-64
       - name: PostgREST 14（与生产同一大版本）
+        if: ${{ steps.pgrst.outputs.cache-hit != 'true' }}
+        timeout-minutes: 5
         run: |
           mkdir -p .bin
-          curl -fsSL https://github.com/PostgREST/postgrest/releases/download/v14.18/postgrest-v14.18-linux-static-x86-64.tar.xz | tar -xJ -C .bin
-          .bin/postgrest --version
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 10 -o .bin/postgrest.tar.xz https://github.com/PostgREST/postgrest/releases/download/v14.18/postgrest-v14.18-linux-static-x86-64.tar.xz
+          tar -xJf .bin/postgrest.tar.xz -C .bin
+          rm .bin/postgrest.tar.xz
+      - name: PostgREST 版本核对
+        run: .bin/postgrest --version
       - run: npm run test:db
       - name: PostgreSQL 17 客户端（恢复演练用 pg_dump / pg_restore；基础设施）
         id: install
@@ -215,11 +226,20 @@ jobs:
         with: { name: dist, path: dist }
       - uses: actions/download-artifact@v4
         with: { name: dist-ads, path: . }
+      - name: PostgREST 二进制缓存
+        id: pgrst
+        uses: actions/cache@v4
+        with:
+          path: .bin
+          key: postgrest-v14.18-linux-static-x86-64
       - name: PostgREST 14
+        if: ${{ steps.pgrst.outputs.cache-hit != 'true' }}
         timeout-minutes: 5
         run: |
           mkdir -p .bin
-          curl -fsSL --retry 3 --retry-delay 5 https://github.com/PostgREST/postgrest/releases/download/v14.18/postgrest-v14.18-linux-static-x86-64.tar.xz | tar -xJ -C .bin
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 10 -o .bin/postgrest.tar.xz https://github.com/PostgREST/postgrest/releases/download/v14.18/postgrest-v14.18-linux-static-x86-64.tar.xz
+          tar -xJf .bin/postgrest.tar.xz -C .bin
+          rm .bin/postgrest.tar.xz
       - id: pwv
         run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
       - name: Playwright 浏览器缓存（按 Playwright 版本）
