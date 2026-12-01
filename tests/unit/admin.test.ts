@@ -450,6 +450,43 @@ describe('Supabase 后台接口', () => {
     });
     expect(r).toEqual({ slug: 'registration', data: { open: false }, published: true, updatedAt: 'now' });
   });
+  it('exportRows：未满 20 万行时返回 rows，且不标记截断', async () => {
+    const { admin, calls } = repoWith([
+      [
+        /GET .*profiles\?/,
+        (c) => {
+          expect(c.url).toContain('limit=1000&offset=0');
+          return { json: [{ id: ID1, display_name: 'bob' }] };
+        },
+      ],
+    ]);
+
+    const r = await admin.exportRows('profiles');
+
+    expect(r).toEqual({ rows: [{ id: ID1, display_name: 'bob' }], truncated: false });
+    expect(calls).toHaveLength(1);
+  });
+  it('exportRows：满 20 万行后用 limit=1 探测，探测到额外行才标记截断', async () => {
+    const { admin, calls } = repoWith([
+      [
+        /GET .*profiles\?/,
+        (c) => {
+          const m = /limit=(\d+)&offset=(\d+)/.exec(c.url)!;
+          if (Number(m[1]) === 1 && Number(m[2]) === 200_000) return { json: [{ id: ID2 }] };
+          return { json: Array.from({ length: 1000 }, () => ({ id: ID1 })) };
+        },
+      ],
+    ]);
+    const progress: number[] = [];
+
+    const r = await admin.exportRows('profiles', (n) => progress.push(n));
+
+    expect(r.rows).toHaveLength(200_000);
+    expect(r.truncated).toBe(true);
+    expect(calls).toHaveLength(201);
+    expect(calls[calls.length - 1].url).toContain('limit=1&offset=200000');
+    expect(progress[progress.length - 1]).toBe(200_000);
+  });
   it('旧库（没有 0009 的 RPC）→ DataUnavailableError 提示需要迁移', async () => {
     const { admin } = repoWith([
       [/rpc\/admin_stats/, () => ({ status: 404, json: { code: 'PGRST202', message: 'x' } })],
