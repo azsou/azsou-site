@@ -519,7 +519,7 @@ const W: WriteCase[] = [
   {
     table: 'admin_notes',
     name: '新增备注（author 使用默认 auth.uid）',
-    expect: NOBODY,
+    expect: MODS,
     sql: () => [
       `insert into admin_notes (target_type, target_id, body) values ('profile', $1, 'matrix note')`,
       [U.alice],
