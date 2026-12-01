@@ -1,0 +1,138 @@
+name: A11Y WCAG 2.2 AA discovery
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/a11y-wcag22aa-discovery.yml
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+  PUBLIC_SUPABASE_KEY: sb_publishable_local-e2e-not-a-secret
+
+concurrency:
+  group: a11y-wcag22aa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    env:
+      # 加载 src/content/apps/_e2e/ 的测试夹具应用（下载中转 / 平台识别 E2E 用）；Vercel 的构建不设，线上没有夹具
+      AZ_E2E_FIXTURES: '1'
+    steps:
+      # 完整历史：sbtest 初始化执行器的单测从 git 对象库读钉住的源提交（ops/sbtest/init-manifest.json 的 source_sha），浅克隆里没有
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run check:assets
+      - run: npm run check
+      - run: npm run test:unit
+      - run: npm run build
+      - run: npm run test:links
+      - run: npm run test:html
+      - run: npm run test:ld
+      - run: npm run size
+      - run: npm run test:csp
+      - run: npm run check:og
+      # Q13 文案检查（DESIGN-SYSTEM §18：禁用词 / 术语 / 可见 ISO 日期 / 引号 / 英文页中文），阻断
+      - run: npm run copy:lint
+      - uses: actions/upload-artifact@v4
+        with: { name: dist, path: dist, retention-days: 3 }
+      # P8：广告开启变体（假客户端 ID ca-pub-0000000000000000）——产物检查（ads.txt / 广告位 / CSP 副本），
+      # 再交给 e2e 的 tests/e2e/ads.spec.ts 在三个浏览器里实测尺寸、与按钮的距离和 Consent Mode 顺序。线上构建不会用到。
+      - run: npm run build:ads
+      - run: npm run test:ads
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-ads
+          path: |
+            dist-ads/client
+            dist-ads.vercel.json
+          retention-days: 3
+
+  a11y:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with: { name: dist, path: dist }
+      - uses: actions/download-artifact@v4
+        with: { name: dist-ads, path: . }
+      - id: pwv
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Playwright 浏览器缓存（按 Playwright 版本）
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-${{ runner.os }}-${{ steps.pwv.outputs.version }}-${{ matrix.browser }}
+      - name: 安装浏览器与系统依赖（基础设施）
+        id: install
+        timeout-minutes: 25
+        run: bash scripts/ci/pw-install.sh ${{ matrix.browser }}
+      - name: 临时启用 wcag22aa（仅本次运行的工作区，不提交）
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("tests/e2e/a11y.spec.ts")
+          t = p.read_text()
+          old = "withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])"
+          new = "withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])"
+          if t.count(old) != 1:
+              raise SystemExit("expected exactly one tag anchor, found %d" % t.count(old))
+          p.write_text(t.replace(old, new, 1))
+          PY
+      - name: A11Y 全视口扫描
+        id: scan
+        continue-on-error: true
+        timeout-minutes: 60
+        env:
+          A11Y_ALL: '1'
+          PW_BROWSERS: ${{ matrix.browser }}
+          PW_WORKERS: '2'
+        run: |
+          mkdir -p reports
+          npx playwright test tests/e2e/a11y.spec.ts 2>&1 | tee "reports/a11y-wcag22aa-${{ matrix.browser }}.log"
+          exit "${PIPESTATUS[0]}"
+      - name: 汇总（发现违规时显示警告，但本 job 不因违规变红）
+        if: ${{ always() }}
+        run: |
+          {
+            echo "## a11y wcag22aa discovery (${{ matrix.browser }})"
+            echo "- scan outcome: ${{ steps.scan.outcome }}"
+            echo "- success = no violations reported by selected axe rules; failure = violations or runtime error, see the log artifact"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "${{ steps.scan.outcome }}" != "success" ]; then
+            echo "::warning title=a11y discovery ${{ matrix.browser }}::scan outcome = ${{ steps.scan.outcome }}（有违规或运行异常，见日志产物）"
+          fi
+      - name: 上传发现结果
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: a11y-wcag22aa-${{ matrix.browser }}
+          path: |
+            reports
+            playwright-report
+            test-results
+          retention-days: 14
+          if-no-files-found: ignore
