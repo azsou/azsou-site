@@ -272,6 +272,11 @@ export interface SettingRow {
 
 export type ExportTable = 'forum_threads' | 'forum_replies' | 'comments' | 'profiles';
 
+export interface ExportResult {
+  rows: Record<string, unknown>[];
+  truncated: boolean;
+}
+
 /** 导出列：不含任何邮箱 / 认证信息（profiles 表本身没有邮箱） */
 export const EXPORT_COLUMNS: Record<ExportTable, string> = {
   forum_threads: 'id,cat,title,body,author,pinned,locked,featured,published,created_at,edited_at',
@@ -318,7 +323,7 @@ export interface AdminRepo {
   settings(): Promise<SettingRow[]>;
   saveSetting(slug: string, data: Record<string, unknown>, published?: boolean): Promise<SettingRow>;
   /** 分页拉取整张表（导出用） */
-  exportRows(table: ExportTable, onProgress?: (n: number) => void): Promise<Record<string, unknown>[]>;
+  exportRows(table: ExportTable, onProgress?: (n: number) => void): Promise<ExportResult>;
   /** 原始 REST（后台 CRM 扩展 admin-crm-api.ts 懒加载时复用，不进公开页面的包） */
   raw(): AdminRest;
 }
@@ -811,6 +816,8 @@ export function createAdminApi({ rest, restCount }: AdminRest): AdminRepo {
     async exportRows(table, onProgress) {
       const out: Record<string, unknown>[] = [];
       const page = 1000;
+      let truncated = false;
+
       for (let offset = 0; offset < 200_000; offset += page) {
         const rows = await rest<Row[]>(
           `${table}?select=${EXPORT_COLUMNS[table]}&order=created_at.asc,id.asc&limit=${page}&offset=${offset}`,
@@ -820,7 +827,16 @@ export function createAdminApi({ rest, restCount }: AdminRest): AdminRepo {
         onProgress?.(out.length);
         if (rows.length < page) break;
       }
-      return out;
+
+      if (out.length >= 200_000) {
+        const probe = await rest<Row[]>(
+          `${table}?select=${EXPORT_COLUMNS[table]}&order=created_at.asc,id.asc&limit=1&offset=200000`,
+          { requireAuth: true },
+        );
+        truncated = probe.length > 0;
+      }
+
+      return { rows: out, truncated };
     },
     raw: () => ({ rest, restCount }),
   };
