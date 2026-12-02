@@ -62,7 +62,7 @@
     "@types/pg": "^8.23.1",
     "eslint": "^10.0.0",
     "eslint-plugin-astro": "^3.2.1",
-    "html-validate": "^11.17.0",
+    "html-validate": "^11.23.0",
     "jsdom": "^26.1.0",
     "pagefind": "^1.5.2",
     "pg": "^8.23.1",
