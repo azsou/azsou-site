@@ -3,6 +3,7 @@ import { EXPORT_COLUMNS, type ExportTable } from '@/lib/data/admin';
 import { toCsv } from '@/lib/csv';
 import { parseSettingsImport, settingsExport, type ImportResult } from '@/lib/settings';
 import { clearSiteSettingsCache } from '../site-settings';
+import { describeImport, runSettingsImport, shouldClearSettingsCache } from '@/lib/settings-import-run';
 import { toast } from '../community/ui';
 import { adminRepo, download, errorText, h, initAdmin, setStatusText, stamp } from './shell';
 
@@ -123,11 +124,24 @@ fileInput.addEventListener('change', async () => {
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
   if (!parsed?.ok) return;
+  const settings = parsed.settings;
   submit.disabled = true;
   try {
-    for (const s of parsed.settings) await adminRepo().saveSetting(s.slug, { ...s.data }, s.published);
-    clearSiteSettingsCache();
-    status.textContent = `已导入 ${parsed.settings.length} 项设置。`;
+    const run = await runSettingsImport(settings, (s) =>
+      adminRepo().saveSetting(s.slug, { ...s.data }, s.published),
+    );
+    if (shouldClearSettingsCache(run)) clearSiteSettingsCache();
+    if (run.failed) {
+      status.textContent = describeImport(
+        run,
+        (slug) => LABEL[slug] ?? slug,
+        errorText(run.failed.error, '导入失败'),
+      );
+      status.className = 'form-status notice notice--error';
+      submit.disabled = false;
+      return;
+    }
+    status.textContent = describeImport(run, (slug) => LABEL[slug] ?? slug, '');
     status.className = 'form-status';
     toast('设置已导入。');
     form.reset();
