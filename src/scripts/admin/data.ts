@@ -1,5 +1,5 @@
 /** /admin/data/：导出 UGC（JSON / CSV，不含邮箱）、导出 / 导入站点设置。 */
-import { EXPORT_COLUMNS, type ExportTable } from '@/lib/data/admin';
+import { EXPORT_COLUMNS, type ExportResult, type ExportTable } from '@/lib/data/admin';
 import { toCsv } from '@/lib/csv';
 import { parseSettingsImport, settingsExport, type ImportResult } from '@/lib/settings';
 import { clearSiteSettingsCache } from '../site-settings';
@@ -15,7 +15,7 @@ const TABLES: [ExportTable, string][] = [
   ['profiles', '用户'],
 ];
 
-async function exportTable(t: ExportTable, label: string) {
+async function exportTable(t: ExportTable, label: string): Promise<ExportResult> {
   return adminRepo().exportRows(t, (n) => setStatusText(exportStatus, `正在导出${label}… ${n} 条`));
 }
 
@@ -37,10 +37,17 @@ document.querySelector<HTMLButtonElement>('[data-export-json]')!.addEventListene
       exportedAt: new Date().toISOString(),
       source: location.origin,
     };
-    for (const [t, label] of TABLES) out[t] = await exportTable(t, label);
+    const tableMeta = {} as Record<ExportTable, { truncated: boolean }>;
+    for (const [t, label] of TABLES) {
+      const result = await exportTable(t, label);
+      out[t] = result.rows;
+      tableMeta[t] = { truncated: result.truncated };
+    }
+    const truncated = TABLES.some(([t]) => tableMeta[t].truncated);
+    out.meta = { maxRowsPerTable: 200_000, truncated, tables: tableMeta };
     download(`azsou-ugc-${stamp()}.json`, JSON.stringify(out, null, 2), 'application/octet-stream');
     const counts = TABLES.map(([t, label]) => `${label} ${(out[t] as unknown[]).length}`).join('，');
-    setStatusText(exportStatus, `已导出：${counts}。`);
+    setStatusText(exportStatus, `已导出：${counts}。${truncated ? '已截断至 20 万行。' : ''}`);
   }),
 );
 document.querySelectorAll<HTMLButtonElement>('[data-export-csv]').forEach((b) =>
@@ -48,13 +55,16 @@ document.querySelectorAll<HTMLButtonElement>('[data-export-csv]').forEach((b) =>
     guard(b, async () => {
       const t = b.dataset.exportCsv as ExportTable;
       const label = TABLES.find((x) => x[0] === t)![1];
-      const rows = await exportTable(t, label);
+      const { rows, truncated } = await exportTable(t, label);
       download(
         `azsou-${t}-${stamp()}.csv`,
         toCsv(rows, EXPORT_COLUMNS[t].split(',')),
         'text/csv;charset=utf-8',
       );
-      setStatusText(exportStatus, `已导出${label} ${rows.length} 条。`);
+      setStatusText(
+        exportStatus,
+        `已导出${label} ${rows.length} 条。${truncated ? '已截断至 20 万行。' : ''}`,
+      );
     }),
   ),
 );
