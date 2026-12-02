@@ -164,3 +164,25 @@ test.describe('404 与离线', () => {
     });
   });
 });
+
+test.describe('CMS CSP', () => {
+  test('/cms/ CSP 不放行 loopback 源；Decap CMS 所需来源保留', () => {
+    const csp = vercel.headers
+      .find((h) => h.source === '/cms/(.*)')!
+      .headers.find((h) => h.key === 'Content-Security-Policy')!.value;
+    const directive = (name: string) =>
+      csp
+        .split(';')
+        .map((d) => d.trim())
+        .find((d) => d.startsWith(`${name} `)) ?? '';
+    // 线上不连本机 decap-server：不得放行任何 loopback 源
+    expect(csp).not.toMatch(/localhost|127\.0\.0\.1|\[::1\]/);
+    expect(directive('connect-src')).toContain('https://api.github.com');
+    expect(directive('connect-src')).toContain('https://raw.githubusercontent.com');
+    // 'unsafe-eval'：Decap CMS 运行需要，刻意保留
+    expect(directive('script-src')).toContain("'unsafe-eval'");
+    expect(directive('script-src')).toContain('https://cdn.jsdelivr.net');
+    expect(csp).toContain("frame-ancestors 'none'");
+    expect(csp).toContain("object-src 'none'");
+  });
+});
