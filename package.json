@@ -67,7 +67,7 @@
     "pagefind": "^1.5.2",
     "pg": "^8.23.1",
     "postcss-html": "^1.8.1",
-    "prettier": "^3.6.0",
+    "prettier": "^3.10.1",
     "prettier-plugin-astro": "^1.1.2",
     "stylelint": "^16.26.1",
     "typescript": "^5.9.0",
