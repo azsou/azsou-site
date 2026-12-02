@@ -3,6 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { emulateColorScheme } from './fixtures';
 import { BASE_URL } from './port';
+import { AXE_TAGS } from './axe-tags';
 import {
   test,
   expect,
@@ -20,7 +21,7 @@ import {
  */
 
 async function axe(page: Page) {
-  const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  const r = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
   return r.violations.map(
     (v) =>
       `${v.id}: ${v.nodes
