@@ -1,0 +1,51 @@
+name: Supply chain
+# G10-B：只读供应链扫描。不读任何 Secret，不用 pull_request_target，不写仓库，不部署。
+# npm audit 仅报告不阻断；许可证清单与 SBOM 生成失败则本工作流变红。
+on:
+  pull_request:
+  push:
+    branches-ignore: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: supply-chain-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: 安装依赖（不执行依赖脚本）
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: 准备 reports 目录
+        run: mkdir -p reports
+      - name: npm audit（仅生产依赖，只报告不阻断）
+        continue-on-error: true
+        run: npm audit --omit=dev --json > reports/audit.json
+      - name: 许可证清单（生产依赖）
+        run: npx --yes license-checker@25.0.1 --production --json > reports/licenses.json
+      - name: CycloneDX SBOM（生产依赖）
+        run: npx --yes @cyclonedx/cyclonedx-npm@1.19.0 --omit dev --output-file reports/bom.json
+      - name: 上传报告
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: supply-chain-reports
+          path: reports/
+          retention-days: 14
+          if-no-files-found: warn
