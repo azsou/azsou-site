@@ -45,9 +45,9 @@ jobs:
       AZ_E2E_FIXTURES: '1'
     steps:
       # 完整历史：sbtest 初始化执行器的单测从 git 对象库读钉住的源提交（ops/sbtest/init-manifest.json 的 source_sha），浅克隆里没有
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { fetch-depth: 0 }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npm run lint
@@ -63,13 +63,13 @@ jobs:
       - run: npm run check:og
       # Q13 文案检查（DESIGN-SYSTEM §18：禁用词 / 术语 / 可见 ISO 日期 / 引号 / 英文页中文），阻断
       - run: npm run copy:lint
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with: { name: dist, path: dist, retention-days: 3 }
       # P8：广告开启变体（假客户端 ID ca-pub-0000000000000000）——产物检查（ads.txt / 广告位 / CSP 副本），
       # 再交给 e2e 的 tests/e2e/ads.spec.ts 在三个浏览器里实测尺寸、与按钮的距离和 Consent Mode 顺序。线上构建不会用到。
       - run: npm run build:ads
       - run: npm run test:ads
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: dist-ads
           path: |
@@ -92,13 +92,13 @@ jobs:
       DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
       POSTGREST_BIN: ${{ github.workspace }}/.bin/postgrest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - name: PostgREST 二进制缓存
         id: pgrst
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: .bin
           key: postgrest-v14.18-linux-static-x86-64
@@ -137,7 +137,7 @@ jobs:
       - name: 备份恢复演练（统一快照加密备份 → 精确恢复 → 旧版本备份显式确认 + 显式升级 → 核对 → RLS 测试）
         run: bash scripts/restore-drill.sh
       - if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with: { name: rls-matrix, path: test-results/rls-matrix.md, retention-days: 14 }
 
   # 站长第三轮 ④：Storage 文件本体备份 → 精确恢复往返。**本地集成测试**：真实 supabase/storage（v1.19.0 源码构建，file 后端）
@@ -158,8 +158,8 @@ jobs:
       STORAGE_API_DIR: ${{ github.workspace }}/.storage-api
       STORAGE_API_REF: v1.19.0
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: { node-version: 22 }
       - name: PostgreSQL 17 客户端（基础设施）
         id: install
@@ -171,7 +171,7 @@ jobs:
           sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
           sudo apt-get install -y -qq postgresql-client-17
           echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
-      - uses: actions/cache@v4
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: .storage-api
           key: storage-api-${{ env.STORAGE_API_REF }}-node22-${{ runner.os }}-${{ runner.arch }}
@@ -218,17 +218,17 @@ jobs:
       POSTGREST_BIN: ${{ github.workspace }}/.bin/postgrest
       E2E_REQUIRE_DB: '1'
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with: { name: dist, path: dist }
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with: { name: dist-ads, path: . }
       - name: PostgREST 二进制缓存
         id: pgrst
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: .bin
           key: postgrest-v14.18-linux-static-x86-64
@@ -243,7 +243,7 @@ jobs:
       - id: pwv
         run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
       - name: Playwright 浏览器缓存（按 Playwright 版本）
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/.cache/ms-playwright
           key: pw-${{ runner.os }}-${{ steps.pwv.outputs.version }}-${{ matrix.browser }}
@@ -275,7 +275,7 @@ jobs:
           PW_BROWSERS: ${{ matrix.browser }}
           PW_SHARD: ${{ matrix.shard }}
       - if: ${{ !cancelled() && steps.test.outcome != 'skipped' }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: flaky-e2e-${{ matrix.browser }}-${{ matrix.shard }}
           path: reports/flaky.json
@@ -283,7 +283,7 @@ jobs:
           if-no-files-found: ignore
       # 首跑失败的 trace（retain-on-failure）在 html 报告里：重试通过也保留，可直接下载分析
       - if: ${{ !cancelled() && steps.test.outcome != 'skipped' }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: playwright-report-${{ matrix.browser }}-${{ matrix.shard }}
           path: playwright-report
@@ -304,16 +304,16 @@ jobs:
       # T9.21：known.ts 的 test.fixme 登记一律不生效（已清零；再登记也会被这里拦成失败）
       DESIGN_STRICT: '1'
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with: { name: dist, path: dist }
       - id: pwv
         run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
       - name: Playwright 浏览器缓存（按 Playwright 版本）
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/.cache/ms-playwright
           key: pw-${{ runner.os }}-${{ steps.pwv.outputs.version }}-chromium
@@ -339,14 +339,14 @@ jobs:
         timeout-minutes: 25
         run: npx playwright test -c playwright.design.config.ts --shard=${{ matrix.shard }}/2 --update-snapshots=none
       - if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: visual-baseline-${{ matrix.shard }}
           path: tests/visual/__screenshots__
           retention-days: 7
           if-no-files-found: ignore
       - if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: design-report-${{ matrix.shard }}
           path: |
@@ -363,16 +363,16 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with: { name: dist, path: dist }
       - id: pwv
         run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
       - name: Playwright 浏览器缓存（按 Playwright 版本）
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/.cache/ms-playwright
           key: pw-${{ runner.os }}-${{ steps.pwv.outputs.version }}-chromium
@@ -389,7 +389,7 @@ jobs:
             echo '本任务用 --update-snapshots=all 重写了全部截图，没有和已提交基线比较。产物 visual-candidate-baseline 仅供人工审阅，不代表视觉回归通过。'
           } >> "$GITHUB_STEP_SUMMARY"
       - if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: visual-candidate-baseline
           path: tests/visual/__screenshots__
@@ -407,16 +407,16 @@ jobs:
       matrix:
         browser: [chromium, firefox, webkit]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with: { name: dist, path: dist }
       - id: pwv
         run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
       - name: Playwright 浏览器缓存（按 Playwright 版本）
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/.cache/ms-playwright
           key: pw-${{ runner.os }}-${{ steps.pwv.outputs.version }}-${{ matrix.browser }}
@@ -442,14 +442,14 @@ jobs:
           PW_BROWSERS: ${{ matrix.browser }}
           PW_TESTDIR: tests/devices
       - if: ${{ !cancelled() && steps.test.outcome != 'skipped' }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: flaky-devices-${{ matrix.browser }}
           path: reports/flaky.json
           retention-days: 30
           if-no-files-found: ignore
       - if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: device-matrix-${{ matrix.browser }}
           path: test-results/devices
@@ -461,11 +461,11 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with: { name: dist, path: dist }
       # r13：两档各自 collect → assert → upload，原始 LHR、assertion-results、报告、摘要、清单分别存在 lhci-out/mobile 与 lhci-out/desktop，
       # 后跑的档不能覆盖先跑的档（scripts/ci/lhci-tier.sh 拒绝已存在的输出目录与残留工作目录）；产物失败也上传；
@@ -479,7 +479,7 @@ jobs:
         run: bash scripts/ci/lhci-tier.sh desktop lighthouserc.desktop.cjs lhci-out 12x1
       - name: 上传 Lighthouse 移动档
         if: ${{ always() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: lighthouse-mobile
           path: lhci-out/mobile
@@ -487,7 +487,7 @@ jobs:
           if-no-files-found: warn
       - name: 上传 Lighthouse 桌面档
         if: ${{ always() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: lighthouse-desktop
           path: lhci-out/desktop
@@ -496,7 +496,7 @@ jobs:
       # r14：某档归档失败时 .lighthouseci 按规则原样保留（不删未归档的原始数据），这里把它单独上传，便于事后核对
       - name: 上传未归档的 Lighthouse 工作目录（只有归档失败时才存在）
         if: ${{ always() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: lighthouse-unarchived-workdir
           path: .lighthouseci
@@ -531,7 +531,7 @@ jobs:
       DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
       BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: PostgreSQL 17 客户端
         run: |
           sudo apt-get update -qq
@@ -540,7 +540,7 @@ jobs:
           sudo apt-get install -y -qq postgresql-client-17
           echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
       - name: 下载备份产物
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: db-backup-${{ inputs.backup_run_id }}
           run-id: ${{ inputs.backup_run_id }}
