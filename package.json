@@ -64,7 +64,7 @@
     "eslint-plugin-astro": "^3.2.1",
     "html-validate": "^11.24.0",
     "jsdom": "^26.1.0",
-    "pagefind": "^1.5.2",
+    "pagefind": "^1.6.0",
     "pg": "^8.23.1",
     "postcss-html": "^1.8.1",
     "prettier": "^3.10.1",
