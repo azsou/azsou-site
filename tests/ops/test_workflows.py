@@ -103,5 +103,46 @@ class DisabledByDefault(unittest.TestCase):
         self.assertEqual([s.get('run') or s.get('uses') for s in job['steps']], [s.get('run') or s.get('uses') for s in manual])
 
 
+SHA_PIN = re.compile(r'^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_./-]+)?@[0-9a-f]{40}$')
+
+
+def is_pinned(ref):
+    return ref.startswith('./') or bool(SHA_PIN.match(ref))
+
+
+def iter_uses(node):
+    if isinstance(node, dict):
+        for k, v in node.items():
+            if k == 'uses' and isinstance(v, str):
+                yield v
+            else:
+                yield from iter_uses(v)
+    elif isinstance(node, list):
+        for v in node:
+            yield from iter_uses(v)
+
+
+class ActionsPinnedToSha(unittest.TestCase):
+    def test_pin_matcher_controls(self):
+        # 正反对照：匹配器必须拒绝动态标签与短 SHA，接受 40 位 SHA 与本地引用
+        self.assertFalse(is_pinned('actions/checkout@v4'))
+        self.assertFalse(is_pinned('actions/checkout@main'))
+        self.assertFalse(is_pinned('actions/checkout@' + 'a' * 39))
+        self.assertTrue(is_pinned('actions/checkout@' + 'a' * 40))
+        self.assertTrue(is_pinned('./.github/actions/local'))
+
+    def test_every_workflow_action_is_pinned(self):
+        bad = []
+        seen = 0
+        files = sorted(WF.glob('*.y*ml')) + (sorted(DISABLED.glob('*.y*ml')) if DISABLED.exists() else [])
+        for p in files:
+            for ref in iter_uses(load(p)):
+                seen += 1
+                if not is_pinned(ref):
+                    bad.append(f'{p.parent.name}/{p.name}: {ref}')
+        self.assertGreater(seen, 0, '没有读到任何 uses，解析可能失效')
+        self.assertEqual(bad, [], '这些 Action 没有固定到 40 位提交 SHA')
+
+
 if __name__ == '__main__':
     unittest.main()
