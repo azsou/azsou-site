@@ -98,7 +98,7 @@ jobs:
       - run: npm ci
       - name: PostgREST 二进制缓存
         id: pgrst
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .bin
           key: postgrest-v14.18-linux-static-x86-64
@@ -171,7 +171,7 @@ jobs:
           sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
           sudo apt-get install -y -qq postgresql-client-17
           echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
-      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .storage-api
           key: storage-api-${{ env.STORAGE_API_REF }}-node22-${{ runner.os }}-${{ runner.arch }}
@@ -228,7 +228,7 @@ jobs:
         with: { name: dist-ads, path: . }
       - name: PostgREST 二进制缓存
         id: pgrst
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .bin
           key: postgrest-v14.18-linux-static-x86-64
@@ -243,7 +243,7 @@ jobs:
       - id: pwv
         run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
       - name: Playwright 浏览器缓存（按 Playwright 版本）
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
           key: pw-${{ runner.os }}-${{ steps.pwv.outputs.version }}-${{ matrix.browser }}
@@ -313,7 +313,7 @@ jobs:
       - id: pwv
         run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
       - name: Playwright 浏览器缓存（按 Playwright 版本）
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
           key: pw-${{ runner.os }}-${{ steps.pwv.outputs.version }}-chromium
@@ -372,7 +372,7 @@ jobs:
       - id: pwv
         run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
       - name: Playwright 浏览器缓存（按 Playwright 版本）
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
           key: pw-${{ runner.os }}-${{ steps.pwv.outputs.version }}-chromium
@@ -416,7 +416,7 @@ jobs:
       - id: pwv
         run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
       - name: Playwright 浏览器缓存（按 Playwright 版本）
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
           key: pw-${{ runner.os }}-${{ steps.pwv.outputs.version }}-${{ matrix.browser }}
