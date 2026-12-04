@@ -75,7 +75,7 @@ jobs:
       - name: 上传前闸门：目录里只能有 gpg 对称加密产物
         run: bash scripts/ops/assert-encrypted.sh backup
       - name: 上传加密备份（只有 *.gpg，保留 30 天）
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: db-backup-${{ github.run_id }}
           path: backup/*.gpg
