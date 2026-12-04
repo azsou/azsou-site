@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test';
 import { test, expect } from './fixtures';
 import { emulateColorScheme } from './fixtures';
 import { mockAdmin, CONTENT_ROWS } from '../design/admin-mock';
+import { AXE_TAGS } from './axe-tags';
 
 /**
  * T9.16 后台外壳与状态（夹具，不连数据库）：独立外壳（无前台导航 / 页脚 / TabBar）、
@@ -13,7 +14,7 @@ const isMobile = (name: string) => /iphone|android/.test(name);
 const rows = (page: Page) => page.locator('tbody[data-rows] tr[data-row]');
 
 async function axe(page: Page) {
-  const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  const r = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
   return r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`);
 }
 

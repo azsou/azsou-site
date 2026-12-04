@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { test, expect, forwardRest, publishThread, seedReply, seedThread, uniq } from './community-fixtures';
 import { BASE_URL } from './port';
+import { AXE_TAGS } from './axe-tags';
 
 /**
  * P3 社区流程（真实 Postgres + PostgREST + RLS + 触发器）：
@@ -12,7 +13,7 @@ import { BASE_URL } from './port';
 const threadUrl = (id: string) => `/forum/t/?id=${id}`;
 
 async function axe(page: Page) {
-  const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  const r = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
   return r.violations.map(
     (v) =>
       `${v.id}: ${v.nodes

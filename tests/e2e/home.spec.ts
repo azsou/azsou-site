@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect } from './fixtures';
+import { AXE_TAGS } from './axe-tags';
 
 /**
  * P10 T10.6 首页（纯货架）：紧凑搜索头 → 货架（最新更新 / AI 工具编辑推荐排行 / 我们的应用 / 游戏 / 按平台 / 分类）
@@ -199,7 +200,7 @@ test.describe('首页 /', () => {
     await page.emulateMedia({ colorScheme: 'dark' });
     await page.goto('/');
     await page.waitForLoadState('networkidle');
-    const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+    const r = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
     expect(
       r.violations.map(
         (v) =>

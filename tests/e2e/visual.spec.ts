@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect } from './fixtures';
+import { AXE_TAGS } from './axe-tags';
 
 /**
  * T6.9 视觉升级（P10 起：首页图标墙已删除，条目改平面底）：「试试」关键词都能搜到、卡片用 AVIF / WebP 多尺寸图标并带宽高、
@@ -118,9 +119,7 @@ test.describe('T6.9 视觉', () => {
         await page.emulateMedia({ colorScheme: scheme });
         await page.goto(route);
         await page.waitForLoadState('networkidle');
-        const r = await new AxeBuilder({ page })
-          .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-          .analyze();
+        const r = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
         expect(
           r.violations.map(
             (v) =>
