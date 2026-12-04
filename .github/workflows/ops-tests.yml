@@ -43,7 +43,7 @@ jobs:
           python3 -m unittest -v tests/ops/test_workflows.py
       - name: 闸门用例（不联网、不连库）
         run: bash tests/ops/backup-guard.test.sh
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with: { node-version: 22 }
       - name: Storage 客户端语法检查 + 内容核验单测（缺可靠 eTag / md5 / 版本核验 → 拒绝）
         run: |

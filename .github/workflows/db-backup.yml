@@ -63,7 +63,7 @@ jobs:
           sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
           sudo apt-get install -y -qq postgresql-client-17
           echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with: { node-version: 22 }
       - name: 统一快照备份（数据库各范围 + Storage 文件本体，强制加密）
         # db-backup.sh 自己也拒绝无口令的远程备份；明文开关只对本机隔离库有效，这里从不打开；Storage 文件从不 skip
