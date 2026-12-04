@@ -3,6 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { Resvg } from '@resvg/resvg-js';
 import type { Page } from '@playwright/test';
 import { test, expect, publishThread, seedThread, uniq } from './community-fixtures';
+import { AXE_TAGS } from './axe-tags';
 
 /**
  * P5 编辑器图片上传：Storage 接口用 page.route 模拟（本地 / CI 没有 storage-api），
@@ -250,7 +251,7 @@ test.describe('编辑器图片上传', () => {
       buffer: widePng(),
     });
     await expect(page.getByRole('group', { name: '插入图片' }).getByRole('status')).toContainText('上传完成');
-    const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+    const r = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
     expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`)).toEqual(
       [],
     );

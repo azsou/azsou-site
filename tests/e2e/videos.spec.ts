@@ -1,6 +1,7 @@
 import type { Page, Request } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect } from './fixtures';
+import { AXE_TAGS } from './axe-tags';
 
 /**
  * T6.7 视频栏目 /videos/：网格 + 分类标签页、时长 / 频道筛选（查询串可分享、可恢复）、
@@ -230,7 +231,7 @@ test.describe('视频详情页', () => {
     await page.locator('[data-facade-link]').click();
     await expect(page.locator('[data-video-facade] iframe')).toHaveCount(1);
     const results = await new AxeBuilder({ page })
-      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+      .withTags(AXE_TAGS)
       .exclude('[data-video-facade] iframe')
       .analyze();
     expect(
